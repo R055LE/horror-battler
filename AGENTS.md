@@ -95,10 +95,11 @@ Tooltips, Midjourney portraits, sound effects, screen transitions, win/loss stat
 
 ## Git Workflow
 
-- Commit after each working milestone, not after each file change
+- Use a task branch and open a pull request after review and checks
 - Commit messages: imperative mood, under 72 chars
 - Never commit .import/ directory or .godot/ directory contents
-- Branch for experimental features, merge when stable
+- Pushing to `main` publishes the web build to GitHub Pages. Get explicit approval
+  for the merge and deployment before merging or enabling auto-merge.
 
 ## Tone
 
