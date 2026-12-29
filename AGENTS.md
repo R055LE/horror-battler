@@ -1,106 +1,47 @@
-# Auto-Battler Demo Alpha — Godot 4.x
+# Horror Battler
 
-## Project Overview
+A playable Godot auto-battler. Buy cursed creatures, arrange a five-slot
+bench and fight up to ten rounds. Keep the demo simple. `game-design-doc.md`
+records the original concept. Check the scripts for current behavior.
 
-A dark/weird auto-battler in the vein of Super Auto Pets. Player assembles a lineup of cursed creatures, positions them, and watches them fight AI opponents across 10 rounds. This is a throwaway demo alpha — prove the core loop works, nothing more.
+## Where to work
 
-Full design doc: @game-design-doc.md
+- `project.godot` starts `scenes/main.tscn`. Its root runs
+  `scripts/game_manager.gd`, which builds the UI in code and owns the shop,
+  bench, gold, health and SHOP → COMBAT → RESULT state transitions.
+- `scripts/unit_data.gd` defines the roster in `UnitData.UNITS`.
+  `scripts/enemy_rounds.gd` builds enemy lineups from those keys.
+- `scripts/combat.gd` resolves battles immediately. Pre-combat abilities run
+  before the bonuses in `scripts/synergy.gd`. Keep UI and delays out of both.
+- `scripts/combat_animator.gd` replays the snapshots and events with tweens.
+  Keep the producer and playback code in sync when changing an event.
 
-## Environment
+Use typed GDScript signatures, snake_case for variables, functions and signals,
+PascalCase for classes, nodes and enums, and a leading underscore for private
+functions. Use named constants and signals. Avoid parent chains, circular
+dependencies and new autoloads. Keep new scripts focused.
 
-- Engine: Godot 4.x with GDScript
-- Editor runs on Windows, Claude Code runs in WSL
-- Project lives on Windows filesystem (accessible via /mnt/c/)
-- Git initialized from WSL with `* text=auto` in .gitattributes
+## Checks
 
-## GDScript Style
+Use Godot 4.6.2 to match `.github/workflows/smoke-test.yml`. From the project
+root, run the import before the startup check.
 
-- snake_case for variables, functions, signals
-- PascalCase for classes, nodes, enums
-- Prefix private functions with underscore: `_calculate_damage()`
-- Type hints on all function signatures: `func deal_damage(target: Unit, amount: int) -> void:`
-- Use `@onready` for node references, never `get_node()` in `_ready()`
-- Signals over direct method calls between nodes — loose coupling always
-- Constants for magic numbers: `const MAX_BENCH_SLOTS := 5`
-- Keep scripts under 200 lines. If a script is growing past that, split it.
-
-## Architecture Rules
-
-- Logic in .gd files, data in .tres files, scene structure in .tscn files
-- Unit stats defined as Resource files (.tres), not hardcoded in scripts
-- Game state machine in game_manager.gd: SHOP → COMBAT → RESULT
-- Combat resolution must work both instantly (for testing) and with await delays (for animation)
-- Use signals for all cross-node communication
-- No autoloads unless absolutely necessary — prefer dependency injection via scene tree
-
-## File Structure
-
-```
-project/
-├── scenes/
-│   ├── main.tscn
-│   ├── ui/
-│   │   ├── hud.tscn
-│   │   ├── shop.tscn
-│   │   └── tooltip.tscn
-│   └── game/
-│       ├── unit_slot.tscn
-│       ├── player_bench.tscn
-│       ├── enemy_bench.tscn
-│       └── combat_zone.tscn
-├── scripts/
-│   ├── game_manager.gd
-│   ├── unit.gd
-│   ├── shop.gd
-│   ├── combat.gd
-│   ├── synergy.gd
-│   └── enemy_rounds.gd
-├── resources/
-│   ├── units/          # .tres files for each unit type
-│   └── rounds/         # .tres files for enemy round configs
-└── assets/
-    ├── sprites/        # placeholder art, eventually Midjourney portraits
-    ├── fonts/
-    └── audio/
+```bash
+godot --headless --import
+godot --headless --quit-after 5
 ```
 
-## Implementation Phases
+If the executable is unavailable locally, report that and check the PR's
+Godot headless smoke test. For gameplay changes, also play through the
+affected interactions. A successful startup doesn't exercise combat.
 
-Build in order. Do not skip ahead.
+## Git workflow
 
-### Phase 1 — Playable Skeleton
-Game state machine, unit data, shop (buy/sell), bench (place/reorder), combat resolution (no animation, just calculate), win/loss + restart. Use colored rectangles for units.
-
-### Phase 2 — Feels Like a Game
-Combat animation (slide and flash), synergy system, unit abilities, unit upgrades (duplicate merging), enemy round scaling, health/gold UI.
-
-### Phase 3 — Polish
-Tooltips, Midjourney portraits, sound effects, screen transitions, win/loss stats.
-
-## Testing
-
-- Print combat logs to console before building combat UI
-- Test combat resolution with hardcoded lineups before wiring up the shop
-- After any .tscn or .tres edit, validate the file can be opened in the editor
-- Run the project via Godot CLI to catch runtime errors: `godot --path . --headless --quit-after 5`
-
-## Common Mistakes to Avoid
-
-- Do NOT use `preload()` in .tres or .tscn files — use `ExtResource("id")`
-- Do NOT use `[1, 2, 3]` syntax in .tres — use `Array[int]([1, 2, 3])`
-- Do NOT nest `get_parent().get_parent()` chains — use signals or group queries
-- Do NOT put UI logic in game logic scripts — keep them separated
-- Do NOT create circular dependencies between scripts
-- Do NOT generate .import files — Godot creates those automatically
-
-## Git Workflow
-
-- Use a task branch and open a pull request after review and checks
-- Commit messages: imperative mood, under 72 chars
-- Never commit .import/ directory or .godot/ directory contents
+- Use a task branch and open a pull request after review and checks.
+- Keep commit subjects imperative and under 72 characters.
+- Let Godot generate import metadata. Keep `.godot/`, `.import/` and local
+  exports out of commits.
 - Pushing to `main` publishes the web build to GitHub Pages. Get explicit approval
   for the merge and deployment before merging or enabling auto-merge.
-
-## Tone
-
-This is a side project with no deadline. Favor simplicity over cleverness. If something works ugly, ship it and clean up later. The goal is a playable demo, not production code.
+- Preserve the editor bridge exclusion in `export_presets.cfg` and
+  `.github/workflows/deploy-web.yml`. See `SECURITY.md` for the release checks.
